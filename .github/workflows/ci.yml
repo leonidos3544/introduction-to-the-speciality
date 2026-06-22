@@ -1,34 +1,58 @@
-cat > .github/workflows/ci.yml << 'EOF'
-name: CI Pipeline
+name: CI
 
 on:
-  pull_request:
-    branches: [ main ]
   push:
-    branches: [ main ]
+    branches: [main]
+  pull_request:
+    branches: [main]
 
 jobs:
-  quality-gate:
-    name: Code Quality Check
+  lint:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          cache: 'npm'
-
+          node-version: 18
       - name: Install dependencies
-        run: npm install
-
+        run: cd matrix-app && npm ci
       - name: Run ESLint
-        run: npm run lint
+        run: cd matrix-app && npx eslint . --ext .js
+      - name: Check Prettier
+        run: cd matrix-app && npx prettier --check .
 
-      - name: Check Prettier formatting
-        run: npm run format:check
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - name: Install dependencies
+        run: cd matrix-app && npm ci
+      - name: Run tests
+        run: cd matrix-app && npm test
+      - name: Upload coverage
+        uses: codecov/codecov-action@v3
+        with:
+          directory: matrix-app/coverage
+          fail_ci_if_error: false
 
-      - name: Syntax check
-        run: node -c server.js
-EOF
+  build:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t matrix-calculator .
+      - name: Run container
+        run: docker run -d -p 3000:3000 --name mc matrix-calculator
+      - name: Wait and check health
+        run: |
+          sleep 5
+          curl -f http://localhost:3000 || exit 1
+      - name: Cleanup
+        run: |
+          docker stop mc
+          docker rm mc
