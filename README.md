@@ -29,8 +29,40 @@
 4. Интеграция: связка UI ↔ Core, `localStorage`, UX-полировка
 5. Опционально: экспорт в CSV, поддержка комплексных чисел, тёмная тема
 
-## 🛠 Запуск локально
-```bash
-git clone <url-репозитория>
-cd matrix-calculator-web
+## 🚀 Быстрый старт
 
+### Docker Compose (рекомендуется)
+
+```bash
+docker-compose up -d --build
+```
+
+Приложение будет доступно по адресу: **http://localhost:3000**
+
+Остановка:
+
+```bash
+docker-compose down
+```
+
+### Docker напрямую
+
+```bash
+docker build -t matrix-calculator .
+docker run -d -p 3000:3000 --name matrix-calculator matrix-calculator
+```
+
+Остановка:
+
+```bash
+docker stop matrix-calculator
+docker rm matrix-calculator
+```
+
+### Локальный запуск (без Docker)
+
+```bash
+cd matrix-app
+npm install
+npm start
+```
