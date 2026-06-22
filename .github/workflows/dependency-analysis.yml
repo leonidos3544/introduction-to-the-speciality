@@ -1,0 +1,23 @@
+name: Dependency Analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd matrix-app && npm ci
+      - run: cd matrix-app && npm audit --audit-level=high
+      - run: cd matrix-app && npm sbom --omit=dev --output-format=cyclonedx > sbom.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: matrix-app/sbom.json
