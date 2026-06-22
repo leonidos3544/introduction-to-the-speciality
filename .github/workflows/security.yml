@@ -1,0 +1,47 @@
+name: Security Analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 0'
+
+jobs:
+  semgrep:
+    name: Semgrep Security Scan
+    runs-on: ubuntu-latest
+    container:
+      image: returntocorp/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Run Semgrep
+        run: |
+          semgrep scan \
+            --config .semgrep.yml \
+            --config p/javascript \
+            --config p/security-audit \
+            --config p/owasp-top-ten \
+            --metrics=off \
+            --json --output=semgrep-results.json \
+            matrix-app/ || true
+      
+      - name: Check for critical issues
+        run: |
+          if grep -q '"severity": "ERROR"' semgrep-results.json; then
+            echo "❌ Обнаружены критические проблемы безопасности!"
+            cat semgrep-results.json | jq '.results[] | select(.extra.severity == "ERROR") | {rule: .check_id, message: .extra.message, file: .path, line: .start.line}'
+            exit 1
+          else
+            echo "✅ Критических проблем не обнаружено"
+          fi
+      
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-results
+          path: semgrep-results.json
+          retention-days: 30
