@@ -1,0 +1,88 @@
+rules:
+  - id: javascript-express-security-express-jwt-hardcoded-secret
+    patterns:
+      - pattern: |
+          const $SECRET = "...";
+      - pattern-not-inside: |
+          const $SECRET = process.env.$VAR;
+    message: "Обнаружен захардкоженный секрет. Используйте переменные окружения."
+    languages: [javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+
+  - id: javascript-express-security-express-no-helmet
+    patterns:
+      - pattern: |
+          const app = express();
+          ...
+          app.use(...);
+      - pattern-not-inside: |
+          ...
+          app.use(helmet());
+          ...
+    message: "Express приложение не использует Helmet для защиты HTTP заголовков"
+    languages: [javascript]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-693: Protection Mechanism Failure"
+
+  - id: javascript-express-security-no-cors-middleware
+    patterns:
+      - pattern: |
+          app.use(cors({origin: '*'}));
+    message: "CORS настроен для всех доменов (origin: '*'). Это небезопасно для production."
+    languages: [javascript]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-942: Permissive Cross-domain Policy with Untrusted Domains"
+
+  - id: javascript-security-eval-usage
+    patterns:
+      - pattern: eval(...)
+    message: "Использование eval() опасно и может привести к уязвимостям"
+    languages: [javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"
+
+  - id: javascript-security-no-try-catch-async
+    patterns:
+      - pattern: |
+          async function $FUNC(...) {
+            ...
+            await $EXPR;
+            ...
+          }
+      - pattern-not-inside: |
+          async function $FUNC(...) {
+            ...
+            try {
+              ...
+              await $EXPR;
+              ...
+            } catch (...) {
+              ...
+            }
+            ...
+          }
+    message: "Async функция без try-catch. Необработанные ошибки могут привести к падению приложения."
+    languages: [javascript]
+    severity: WARNING
+    metadata:
+      category: best-practice
+
+  - id: javascript-security-sql-injection
+    patterns:
+      - pattern: |
+          $DB.query(`...${$VAR}...`)
+    message: "Возможная SQL-инъекция. Используйте параметризованные запросы."
+    languages: [javascript]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-89: SQL Injection"
