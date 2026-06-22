@@ -1,0 +1,91 @@
+# Финальный отчет: Matrix Calculator Web
+
+## 1. Описание системы
+
+Браузерное веб-приложение для операций линейной алгебры: определитель, произведение и обратная матрица (до 10×10). Реализовано на Vanilla JS + Node.js/Express с REST API.
+
+**Ключевые возможности:**
+- Динамическая генерация UI под размер матрицы
+- Строгая валидация ввода (квадратность, совместимость, вырожденность)
+- Сохранение сессии в `localStorage`
+- Численная устойчивость через `Number.EPSILON`
+
+## 2. Архитектура
+
+**Стек:**
+| Слой | Технологии |
+|------|-----------|
+| Frontend | HTML5, CSS3, Vanilla JS |
+| Backend | Node.js 18, Express 4.18 |
+| Тесты | Jest 29, Supertest 6 |
+| CI/CD | GitHub Actions |
+| Контейнеры | Docker, Docker Compose |
+| Безопасность | Helmet, CORS, rate-limit, Semgrep |
+| Анализ | Trivy, Syft, npm audit, Dependabot |
+
+**Схема:**
+```
+[Browser] ── fetch POST /api/calc ──▶ [Express + Middleware] ──▶ [matrix.js] ──▶ JSON
+```
+
+**Структура:** Frontend (`public/`) → Backend (`server.js`) → Бизнес-логика (`matrix.js`) → Тесты (`__tests__/`). Модульная архитектура с четким разделением слоев.
+
+## 3. Этапы разработки
+
+1. **Инициализация** — репозиторий, ESLint, Prettier, базовый CI.
+2. **Математическое ядро** — `det` (Гаусс), `multiply`, `inverse` (Гаусс-Жордан).
+3. **Backend** — Express с endpoint `/api/calc` и middleware безопасности.
+4. **Frontend** — UI с динамическими полями и fetch-запросами.
+5. **Docker** — оптимизированный образ на `node:18-alpine`, non-root user, healthcheck.
+6. **Тесты** — Jest с coverage ≥ 80%.
+7. **Безопасность** — Semgrep (SAST), Trivy/Syft (SBOM), Dependabot.
+
+## 4. Тестирование
+
+| Уровень | Инструмент | Покрытие | Тестов |
+|---------|-----------|----------|--------|
+| Unit | Jest | `matrix.js` | 11 |
+| Integration | Supertest | `/api/calc` | 8 |
+| E2E | curl | HTTP-контракт | — |
+
+**Запуск:** `npm test` (все), `npm run test:unit`, `npm run test:integration`.
+Тесты автоматически выполняются в GitHub Actions при push/PR. Coverage threshold — 80%.
+
+## 5. Безопасность
+
+### SAST (Semgrep)
+6 кастомных правил, включая проверки на hardcoded secrets (CWE-798), отсутствие Helmet (CWE-693), eval (CWE-95). Найденные проблемы исправлены:
+- ✅ Helmet — защита HTTP-заголовков
+- ✅ CORS — whitelist через `CORS_ORIGIN`
+- ✅ Rate limit — 100 req / 15 min
+- ✅ JSON payload limit 10kb
+- ✅ Non-root Docker user
+
+### Анализ зависимостей (Trivy + Syft + npm audit)
+- Генерация SBOM в форматах SPDX и CycloneDX
+- **CRITICAL/HIGH/MOD уязвимостей — 0**
+- Риски mitigation: Dependabot (авто-PR), `npm ci` по lock-файлу, еженедельные сканы в CI
+- Контейнерная безопасность: Alpine base, `.dockerignore`, `--only=production`
+
+### CI Pipeline
+3 workflow: `ci.yml` (линтинг+тесты+build), `security.yml` (Semgrep), `dependency-analysis.yml` (Trivy+SBOM+audit). Блокируют merge при CRITICAL проблемах.
+
+## 6. Выводы
+
+Проект прошел полный цикл разработки — от идеи до production-ready контейнера с DevSecOps практиками.
+
+**Ключевые достижения:**
+- ✅ Модульная архитектура с разделением frontend/backend/логики
+- ✅ Культура качества: линтеры, тесты, coverage threshold
+- ✅ Security by default: Helmet, CORS, rate-limit, Semgrep
+- ✅ Supply-chain безопасность: SBOM, Trivy, Dependabot
+- ✅ Воспроизводимость через Docker
+
+**Уроки:**
+- Раннее внедрение тестов экономит время на отладке
+- Минимизация зависимостей = меньшая attack surface
+- SBOM и сканеры уязвимостей — must-have в 2026
+
+**Планы развития:** поддержка комплексных чисел, визуализация матриц, PWA-режим, E2E на Playwright.
+
+Проект полностью готов к передаче другому разработчику: документация, тесты и CI покрывают все аспекты системы.
